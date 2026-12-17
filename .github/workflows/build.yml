@@ -1,0 +1,26 @@
+name: Build Clock26 (.deb)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        uses: theos/theos-action@v1
+        with:
+          sdk-version: '16.5'
+
+      - name: Build rootless deb
+        run: make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clock26-rootless-deb
+          path: packages/*.deb
