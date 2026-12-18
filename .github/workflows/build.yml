@@ -1,8 +1,8 @@
 name: Build Clock26 (.deb)
 
 on:
-  push:
   workflow_dispatch:
+
 
 jobs:
   build:
