@@ -2,21 +2,36 @@
 #import <QuartzCore/QuartzCore.h>
 
 @interface CSProminentTimeView : UIView
-@property (nonatomic, strong) UILabel *textLabel;
 - (void)c26_applyStyle;
 @end
 
-// Настройки внешнего вида (можно менять и пересобирать)
-static const CGFloat kStretchY = 2.15;      // Коэффициент растяжения по вертикали
-static const CGFloat kScaleX   = 1.05;      // Лёгкое расширение по ширине
-static const CGFloat kOffsetY  = 85.0;      // Смещение вниз, чтобы не налезать на дату
-static const CGFloat kGlassAlpha = 0.78;    // Прозрачность «стекла» (0.0 - 1.0)
+static BOOL kEnabled = YES;
+static BOOL kLiquidGlass = YES;
+static CGFloat kScaleX = 1.15;
+static CGFloat kStretchY = 2.20;
+static CGFloat kOffsetY = 85.0;
+static CGFloat kGlassAlpha = 0.78;
+
+static void loadPrefs() {
+    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:@"com.shluzow.clock26"];
+    kEnabled     = [prefs objectForKey:@"enabled"]     ? [prefs boolForKey:@"enabled"]     : YES;
+    kLiquidGlass = [prefs objectForKey:@"liquidGlass"] ? [prefs boolForKey:@"liquidGlass"] : YES;
+    kScaleX      = [prefs objectForKey:@"scaleX"]      ? [prefs floatForKey:@"scaleX"]     : 1.15;
+    kStretchY    = [prefs objectForKey:@"stretchY"]    ? [prefs floatForKey:@"stretchY"]   : 2.20;
+    kOffsetY     = [prefs objectForKey:@"offsetY"]     ? [prefs floatForKey:@"offsetY"]    : 85.0;
+    kGlassAlpha  = [prefs objectForKey:@"glassAlpha"]  ? [prefs floatForKey:@"glassAlpha"] : 0.78;
+}
+
+static void prefsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
+    loadPrefs();
+}
 
 %hook CSProminentTimeView
 
 - (void)didMoveToWindow {
     %orig;
     if (self.window) {
+        loadPrefs();
         [self c26_applyStyle];
     }
 }
@@ -28,29 +43,49 @@ static const CGFloat kGlassAlpha = 0.78;    // Прозрачность «сте
 
 %new
 - (void)c26_applyStyle {
-    // Отключаем обрезку границ, чтобы растянутые цифры не срезались сверху и снизу
+    if (!kEnabled) {
+        self.transform = CGAffineTransformIdentity;
+        self.alpha = 1.0;
+        self.layer.shadowOpacity = 0.0;
+        return;
+    }
+
     self.clipsToBounds = NO;
     if (self.superview) {
         self.superview.clipsToBounds = NO;
     }
 
-    // Собираем трансформацию: сдвиг вниз + вертикальное растяжение
     CGAffineTransform scale = CGAffineTransformMakeScale(kScaleX, kStretchY);
     CGAffineTransform translate = CGAffineTransformMakeTranslation(0, kOffsetY);
     CGAffineTransform finalTransform = CGAffineTransformConcat(scale, translate);
 
-    // Проверяем, чтобы не вызывать лишний цикл перерисовки
     if (!CGAffineTransformEqualToTransform(self.transform, finalTransform)) {
         self.transform = finalTransform;
     }
 
-    // Эффект Liquid Glass: полупрозрачность + мягкий световой контур
-    self.alpha = kGlassAlpha;
-    self.layer.shadowColor = [UIColor whiteColor].CGColor;
-    self.layer.shadowOffset = CGSizeMake(0, 0);
-    self.layer.shadowRadius = 10.0;
-    self.layer.shadowOpacity = 0.55;
-    self.layer.masksToBounds = NO;
+    if (kLiquidGlass) {
+        self.alpha = kGlassAlpha;
+        self.layer.shadowColor = [UIColor whiteColor].CGColor;
+        self.layer.shadowOffset = CGSizeMake(0, 0);
+        self.layer.shadowRadius = 10.0;
+        self.layer.shadowOpacity = 0.55;
+        self.layer.masksToBounds = NO;
+    } else {
+        self.alpha = 1.0;
+        self.layer.shadowOpacity = 0.0;
+    }
 }
 
 %end
+
+%ctor {
+    loadPrefs();
+    CFNotificationCenterAddObserver(
+        CFNotificationCenterGetDarwinNotifyCenter(),
+        NULL,
+        prefsChanged,
+        CFSTR("com.shluzow.clock26/ReloadPrefs"),
+        NULL,
+        CFNotificationSuspensionBehaviorDeliverImmediately
+    );
+}
