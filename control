@@ -1,9 +1,9 @@
 Package: com.shluzow.clock26
 Name: Clock26
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm64
-Description: Stretched iOS 26 style Liquid Glass clock for Lock Screen on iOS 16.
+Description: Stretched iOS 26 style Liquid Glass clock for Lock Screen on iOS 16 with Settings & Live Preview.
 Maintainer: shluzow
 Author: shluzow
 Section: Tweaks
-Depends: mobilesubstrate (>= 0.9.5000)
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader
