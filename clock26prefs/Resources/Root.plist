@@ -69,7 +69,7 @@
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 			<key>label</key>
-			<string>Растяжение по высоте (до 3.5x)</string>
+			<string>Растяжение по высоте (до 10.0x)</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -83,7 +83,7 @@
 			<key>min</key>
 			<real>1.0</real>
 			<key>max</key>
-			<real>3.5</real>
+			<real>10.0</real>
 			<key>showValue</key>
 			<true/>
 		</dict>
@@ -105,7 +105,7 @@
 			<key>min</key>
 			<real>-40.0</real>
 			<key>max</key>
-			<real>220.0</real>
+			<real>450.0</real>
 			<key>showValue</key>
 			<true/>
 		</dict>
