@@ -1,8 +1,8 @@
-Package: com.shluzow.clock26
-Name: Clock26
-Version: 1.1.0
+Package: com.shluzow.stweak
+Name: S. Tweak
+Version: 2.0.0
 Architecture: iphoneos-arm64
-Description: Stretched iOS 26 style Liquid Glass clock for Lock Screen on iOS 16 with Settings & Live Preview.
+Description: All-in-One iOS 26 Liquid Glass & Utility suite: Stretched Clock, MagSafe Animation, Battery Watts, AOD, CC26/CCAster VPN & Slider %, Status Bar mods, Device Spoofer, Clipboard Manager, FPS HUD, Forced PiP, Weather Particles & Custom Fonts.
 Maintainer: shluzow
 Author: shluzow
 Section: Tweaks
