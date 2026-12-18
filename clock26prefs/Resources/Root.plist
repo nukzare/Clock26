@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Основные</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.shluzow.clock26</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Включить Clock26</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.shluzow.clock26</string>
+			<key>key</key>
+			<string>liquidGlass</string>
+			<key>label</key>
+			<string>Liquid Glass</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Размер и растяжение</string>
+			<key>footerText</key>
+			<string>После изменения параметров нажмите Respring в правом верхнем углу, чтобы применить их на экране блокировки.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Размер / Ширина (до 2.0x)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.15</real>
+			<key>defaults</key>
+			<string>com.shluzow.clock26</string>
+			<key>key</key>
+			<string>scaleX</string>
+			<key>min</key>
+			<real>0.8</real>
+			<key>max</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Растяжение по высоте (до 3.5x)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>2.2</real>
+			<key>defaults</key>
+			<string>com.shluzow.clock26</string>
+			<key>key</key>
+			<string>stretchY</string>
+			<key>min</key>
+			<real>1.0</real>
+			<key>max</key>
+			<real>3.5</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Смещение вниз (Y Offset)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>85.0</real>
+			<key>defaults</key>
+			<string>com.shluzow.clock26</string>
+			<key>key</key>
+			<string>offsetY</string>
+			<key>min</key>
+			<real>-40.0</real>
+			<key>max</key>
+			<real>220.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Прозрачность Liquid Glass</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.78</real>
+			<key>defaults</key>
+			<string>com.shluzow.clock26</string>
+			<key>key</key>
+			<string>glassAlpha</string>
+			<key>min</key>
+			<real>0.25</real>
+			<key>max</key>
+			<real>1.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Clock26</string>
+</dict>
+</plist>
