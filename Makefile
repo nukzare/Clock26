@@ -13,3 +13,6 @@ Clock26_CFLAGS = -fobjc-arc
 Clock26_FRAMEWORKS = UIKit QuartzCore
 
 include $(THEOS_MAKE_PATH)/tweak.mk
+
+SUBPROJECTS += clock26prefs
+include $(THEOS_MAKE_PATH)/aggregate.mk
