@@ -1,8 +1,8 @@
 Package: com.shluzow.stweak
 Name: S. Tweak
-Version: 2.0.0
+Version: 2.1.0
 Architecture: iphoneos-arm64
-Description: All-in-One iOS 26 Liquid Glass & Utility suite: Stretched Clock, MagSafe Animation, Battery Watts, AOD, CC26/CCAster VPN & Slider %, Status Bar mods, Device Spoofer, Clipboard Manager, FPS HUD, Forced PiP, Weather Particles & Custom Fonts.
+Description: Stretched Liquid Glass clock with Y-offset, pure iPhone 15+ OLED AOD, Happ VPN CC toggle, slider percentages, and forced PiP.
 Maintainer: shluzow
 Author: shluzow
 Section: Tweaks
