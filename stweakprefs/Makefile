@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 BUNDLE_NAME = STweakPrefs
 
 STweakPrefs_FILES = STRootListController.m
-STweakPrefs_FRAMEWORKS = UIKit QuartzCore UniformTypeIdentifiers
+STweakPrefs_FRAMEWORKS = UIKit
 STweakPrefs_PRIVATE_FRAMEWORKS = Preferences
 STweakPrefs_INSTALL_PATH = /Library/PreferenceBundles
 STweakPrefs_CFLAGS = -fobjc-arc
