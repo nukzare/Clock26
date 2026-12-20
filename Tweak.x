@@ -1,729 +1,657 @@
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
-#import <CoreText/CoreText.h>
-#import <AVKit/AVKit.h>
-#import <AVFoundation/AVFoundation.h>
-#import <dlfcn.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <objc/runtime.h>
-#import <mach/mach.h>
+#import <dlfcn.h>
 
 // ============================================================================
-// Приватные интерфейсы iOS
+// Объявления системных классов iOS 16
 // ============================================================================
 @interface CSProminentTimeView : UIView
-- (void)st_applyClockStyle;
-@end
-
-@interface VPNConnection : NSObject
-@property (readonly) NSString *displayName;
-@property (readonly) NSUInteger status;
-- (void)connect;
-- (void)disconnect;
-@end
-
-@interface VPNConnectionStore : NSObject
-+ (instancetype)sharedInstance;
-- (NSArray *)vpnServicesForCurrentSetWithGrade:(NSUInteger)grade;
-- (VPNConnection *)connectionWithServiceID:(NSString *)serviceID withGrade:(NSUInteger)grade;
-- (VPNConnection *)currentConnectionWithGrade:(NSUInteger)grade;
-@end
-
-@interface CCUIContinuousSliderView : UIView
-@property (nonatomic, assign) float value;
-@end
-
-@interface CCUIModularControlCenterOverlayViewController : UIViewController
-@end
-
-@interface _UIBatteryView : UIView
-@property (nonatomic, assign) CGFloat chargePercent;
-@property (nonatomic, assign) NSInteger chargingState;
-@end
-
-@interface _UIStatusBarStringView : UILabel
-@end
-
-@interface SBTelephonyManager : NSObject
-@end
-
-@interface SBIconController : UIViewController
 @end
 
 @interface CSCoverSheetViewController : UIViewController
 @end
 
-@interface UIInputSetHostView : UIView
+@interface CCUIModularControlCenterOverlayViewController : UIViewController
+@end
+
+@interface CCUIBaseSliderView : UIControl
+@property (nonatomic, assign) float value;
+@end
+
+@interface SBLockHardwareButtonActions : NSObject
+@end
+
+@interface AVPlayerViewController : UIViewController
+@property (nonatomic, assign) BOOL allowsPictureInPicturePlayback;
 @end
 
 // ============================================================================
-// Настройки S. Tweak
+// Настройки S. Tweak (com.shluzow.stweak)
 // ============================================================================
 static NSString * const kSuiteName = @"com.shluzow.stweak";
-static NSString * const kCustomFontPath = @"/var/jb/var/mobile/Library/STweak/custom.ttf";
 
-static BOOL kEnabled = YES;
-static BOOL kLiquidGlass = YES;
-static CGFloat kScaleX = 1.15;
-static CGFloat kStretchY = 2.20;
-static CGFloat kOffsetY = 85.0;
-static CGFloat kGlassAlpha = 0.78;
+static BOOL    kEnabled               = YES;
+static BOOL    kLiquidGlass           = YES;
+static CGFloat kScaleX                = 1.0;
+static CGFloat kStretchY              = 1.45;
+static CGFloat kOffsetY               = 0.0;
+static CGFloat kGlassAlpha            = 0.88;
+static BOOL    kBatteryWattsUnderClock = YES;
 
-static BOOL kBatteryWattsUnderClock = YES; // #9
-static BOOL kMagSafeAnim = YES;            // #8
-static BOOL kAodEnabled = NO;              // #10
-static BOOL kVpnLongPress = YES;           // Кнопка выключения -> Happ VPN
-static BOOL kCcVpnButton = YES;            // #23
-static BOOL kCcSliderPercent = YES;        // #24
-static BOOL kMinimalBattery = NO;          // #36
-static BOOL kVpnDot = YES;                 // #38
+static BOOL    kAodEnabled            = YES;
+static BOOL    kCcVpnButton           = YES;
+static BOOL    kVpnLongPress          = NO;
+static BOOL    kVpnDot                = YES;
+static BOOL    kCcSliderPercent       = YES;
+static BOOL    kMagSafeAnim           = YES;
+static BOOL    kForcedPiP             = YES;
+static BOOL    kFpsHud                = NO;
 
-static BOOL kSpoofDevice = NO;             // #65
-static NSString *kCustomModel = @"iPhone 100";
-static NSString *kCustomStorage = @"10 ТБ";
-static NSString *kCustomCarrier = @"";
+static NSHashTable<UIView *> *gClockViews = nil;
+static BOOL gApplyingClockTransform = NO;
 
-static BOOL kClipboardManager = YES;       // #68
-static BOOL kFpsHud = NO;                  // #69
-static BOOL kFpsHudAppsOnly = YES;
-static BOOL kForcedPiP = YES;              // #94
-static NSInteger kWeatherMode = 0;         // #95: 0 = Выкл, 1 = Снег, 2 = Дождь
-static BOOL kCustomFontEnabled = NO;       // #96
-static NSString *kLoadedCustomFontName = nil;
+static BOOL st_boolPref(NSUserDefaults *p, NSArray<NSString *> *keys, BOOL defVal) {
+    for (NSString *k in keys) {
+        if ([p objectForKey:k] != nil) return [p boolForKey:k];
+    }
+    return defVal;
+}
+
+static CGFloat st_floatPref(NSUserDefaults *p, NSArray<NSString *> *keys, CGFloat defVal) {
+    for (NSString *k in keys) {
+        if ([p objectForKey:k] != nil) return [p floatForKey:k];
+    }
+    return defVal;
+}
 
 static void st_loadPrefs(void) {
-    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kSuiteName];
-    kEnabled                = [prefs objectForKey:@"enabled"]                ? [prefs boolForKey:@"enabled"]                : YES;
-    kLiquidGlass            = [prefs objectForKey:@"liquidGlass"]            ? [prefs boolForKey:@"liquidGlass"]            : YES;
-    kScaleX                 = [prefs objectForKey:@"scaleX"]                 ? [prefs floatForKey:@"scaleX"]                : 1.15;
-    kStretchY               = [prefs objectForKey:@"stretchY"]               ? [prefs floatForKey:@"stretchY"]              : 2.20;
-    kOffsetY                = [prefs objectForKey:@"offsetY"]                ? [prefs floatForKey:@"offsetY"]               : 85.0;
-    kGlassAlpha             = [prefs objectForKey:@"glassAlpha"]             ? [prefs floatForKey:@"glassAlpha"]            : 0.78;
+    NSUserDefaults *p = [[NSUserDefaults alloc] initWithSuiteName:kSuiteName];
+    kEnabled                = st_boolPref(p,  @[@"enabled"], YES);
+    kLiquidGlass            = st_boolPref(p,  @[@"liquidGlass", @"clockGlass"], YES);
+    kScaleX                 = st_floatPref(p, @[@"scaleX", @"clockScaleX"], 1.0);
+    kStretchY               = st_floatPref(p, @[@"stretchY", @"clockStretchY", @"scaleY"], 1.45);
+    kOffsetY                = st_floatPref(p, @[@"offsetY", @"clockOffsetY", @"yOffset"], 0.0);
+    kGlassAlpha             = st_floatPref(p, @[@"glassAlpha", @"clockAlpha"], 0.88);
+    kBatteryWattsUnderClock = st_boolPref(p,  @[@"batteryWattsUnderClock", @"batteryUnderClock"], YES);
 
-    kBatteryWattsUnderClock = [prefs objectForKey:@"batteryWattsUnderClock"] ? [prefs boolForKey:@"batteryWattsUnderClock"] : YES;
-    kMagSafeAnim            = [prefs objectForKey:@"magSafeAnim"]            ? [prefs boolForKey:@"magSafeAnim"]            : YES;
-    kAodEnabled             = [prefs objectForKey:@"aodEnabled"]             ? [prefs boolForKey:@"aodEnabled"]             : NO;
-    kVpnLongPress           = [prefs objectForKey:@"vpnLongPress"]           ? [prefs boolForKey:@"vpnLongPress"]           : YES;
-    kCcVpnButton            = [prefs objectForKey:@"ccVpnButton"]            ? [prefs boolForKey:@"ccVpnButton"]            : YES;
-    kCcSliderPercent        = [prefs objectForKey:@"ccSliderPercent"]        ? [prefs boolForKey:@"ccSliderPercent"]        : YES;
-    kMinimalBattery         = [prefs objectForKey:@"minimalBattery"]         ? [prefs boolForKey:@"minimalBattery"]         : NO;
-    kVpnDot                 = [prefs objectForKey:@"vpnDot"]                 ? [prefs boolForKey:@"vpnDot"]                 : YES;
+    kAodEnabled             = st_boolPref(p,  @[@"aodEnabled", @"enableAOD", @"aod"], YES);
+    kCcVpnButton            = st_boolPref(p,  @[@"ccVpnButton", @"vpnButton"], YES);
+    kVpnLongPress           = st_boolPref(p,  @[@"vpnLongPress"], NO);
+    kVpnDot                 = st_boolPref(p,  @[@"vpnDot"], YES);
+    kCcSliderPercent        = st_boolPref(p,  @[@"ccSliderPercent"], YES);
+    kMagSafeAnim            = st_boolPref(p,  @[@"magSafeAnim"], YES);
+    kForcedPiP              = st_boolPref(p,  @[@"forcedPiP"], YES);
+    kFpsHud                 = st_boolPref(p,  @[@"fpsHud"], NO);
 
-    kSpoofDevice            = [prefs objectForKey:@"spoofDevice"]            ? [prefs boolForKey:@"spoofDevice"]            : NO;
-    NSString *mdl           = [prefs stringForKey:@"customModel"];
-    kCustomModel            = (mdl.length > 0) ? mdl : @"iPhone 100";
-    NSString *stg           = [prefs stringForKey:@"customStorage"];
-    kCustomStorage          = (stg.length > 0) ? stg : @"10 ТБ";
-    NSString *car           = [prefs stringForKey:@"customCarrier"];
-    kCustomCarrier          = car ?: @"";
-
-    kClipboardManager       = [prefs objectForKey:@"clipboardManager"]       ? [prefs boolForKey:@"clipboardManager"]       : YES;
-    kFpsHud                 = [prefs objectForKey:@"fpsHud"]                 ? [prefs boolForKey:@"fpsHud"]                 : NO;
-    kFpsHudAppsOnly         = [prefs objectForKey:@"fpsHudAppsOnly"]         ? [prefs boolForKey:@"fpsHudAppsOnly"]         : YES;
-    kForcedPiP              = [prefs objectForKey:@"forcedPiP"]              ? [prefs boolForKey:@"forcedPiP"]              : YES;
-    kWeatherMode            = [prefs objectForKey:@"weatherMode"]            ? [prefs integerForKey:@"weatherMode"]         : 0;
-    kCustomFontEnabled      = [prefs objectForKey:@"customFontEnabled"]      ? [prefs boolForKey:@"customFontEnabled"]      : NO;
+    if (kScaleX < 0.4) kScaleX = 0.4;
+    if (kStretchY < 0.4) kStretchY = 0.4;
+    if (kGlassAlpha < 0.15) kGlassAlpha = 0.15;
 }
 
 // ============================================================================
-// Вспомогательные функции (Окна, IOKit Батарея/Ватты, Happ VPN, Шрифты)
+// Хелперы VPN (Happ URL-схемы и проверка активного туннеля)
 // ============================================================================
-static UIWindowScene *st_activeWindowScene(void) {
+static BOOL st_isVPNConnected(void) {
+    static CFDictionaryRef (*fnCopyProxy)(void) = NULL;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        void *handle = dlopen("/System/Library/Frameworks/CFNetwork.framework/CFNetwork", RTLD_LAZY);
+        if (handle) {
+            fnCopyProxy = (CFDictionaryRef (*)(void))dlsym(handle, "CFNetworkCopySystemProxySettings");
+        }
+    });
+    if (!fnCopyProxy) return NO;
+
+    CFDictionaryRef ref = fnCopyProxy();
+    if (!ref) return NO;
+    NSDictionary *dict = (__bridge_transfer NSDictionary *)ref;
+    NSDictionary *scoped = dict[@"__SCOPED__"];
+    if (![scoped isKindOfClass:[NSDictionary class]]) return NO;
+
+    for (NSString *key in scoped.allKeys) {
+        if ([key hasPrefix:@"tap"] || [key hasPrefix:@"tun"] ||
+            [key hasPrefix:@"ppp"] || [key hasPrefix:@"ipsec"] ||
+            [key hasPrefix:@"utun"]) {
+            NSDictionary *iface = scoped[key];
+            if ([iface isKindOfClass:[NSDictionary class]] && iface.count > 0) {
+                return YES;
+            }
+        }
+    }
+    return NO;
+}
+
+static void st_openHappScheme(NSString *schemeURL) {
+    NSURL *url = [NSURL URLWithString:schemeURL];
+    if (!url) return;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIImpactFeedbackGenerator *haptic = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+        [haptic impactOccurred];
+
+        // 1. Основной способ для SpringBoard на iOS 16: LSApplicationWorkspace
+        Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
+        SEL defaultSel = NSSelectorFromString(@"defaultWorkspace");
+        if (wsClass && [wsClass respondsToSelector:defaultSel]) {
+            id (*getWs)(id, SEL) = (id (*)(id, SEL))[wsClass methodForSelector:defaultSel];
+            id ws = getWs(wsClass, defaultSel);
+            if (ws) {
+                SEL openOptsSel = NSSelectorFromString(@"openURL:withOptions:");
+                if ([ws respondsToSelector:openOptsSel]) {
+                    BOOL (*openOpts)(id, SEL, NSURL *, NSDictionary *) =
+                        (BOOL (*)(id, SEL, NSURL *, NSDictionary *))[ws methodForSelector:openOptsSel];
+                    NSDictionary *opts = @{
+                        @"FBSOpenApplicationOptionKeyUnlockDevice": @YES,
+                        @"FBSOpenApplicationOptionKeyPromptUnlockDevice": @YES
+                    };
+                    if (openOpts(ws, openOptsSel, url, opts)) {
+                        return;
+                    }
+                }
+                SEL openSimpleSel = NSSelectorFromString(@"openURL:");
+                if ([ws respondsToSelector:openSimpleSel]) {
+                    BOOL (*openSimple)(id, SEL, NSURL *) =
+                        (BOOL (*)(id, SEL, NSURL *))[ws methodForSelector:openSimpleSel];
+                    if (openSimple(ws, openSimpleSel, url)) {
+                        return;
+                    }
+                }
+            }
+        }
+
+        // 2. Запасной способ: SpringBoard applicationOpenURL:
+        UIApplication *app = [UIApplication sharedApplication];
+        SEL sbOpenSel = NSSelectorFromString(@"applicationOpenURL:");
+        if ([app respondsToSelector:sbOpenSel]) {
+            void (*sbOpen)(id, SEL, NSURL *) = (void (*)(id, SEL, NSURL *))[app methodForSelector:sbOpenSel];
+            sbOpen(app, sbOpenSel, url);
+            return;
+        }
+
+        // 3. Стандартный UIApplication fallback
+        [app openURL:url options:@{} completionHandler:nil];
+    });
+}
+
+static void st_toggleHappVPN(void) {
+    st_openHappScheme(@"happ://toggle");
+}
+
+// ============================================================================
+// Чистый AOD 1в1 как на iPhone 15+ (только дата и время на чёрном OLED)
+// ============================================================================
+@interface STAODViewController : UIViewController
+@property (nonatomic, strong) UIView *clockContainer;
+@property (nonatomic, strong) UILabel *dateLabel;
+@property (nonatomic, strong) UILabel *timeLabel;
+@property (nonatomic, strong) NSTimer *clockTimer;
+@property (nonatomic, assign) NSInteger driftTick;
+@property (nonatomic, copy) void (^onDismiss)(void);
+@end
+
+@implementation STAODViewController
+
+- (BOOL)_canShowWhileLocked {
+    return YES;
+}
+
+- (BOOL)prefersStatusBarHidden {
+    return YES;
+}
+
+- (BOOL)prefersHomeIndicatorAutoHidden {
+    return YES;
+}
+
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    return UIRectEdgeAll;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor blackColor];
+
+    self.clockContainer = [[UIView alloc] init];
+    self.clockContainer.backgroundColor = [UIColor clearColor];
+    [self.view addSubview:self.clockContainer];
+
+    // Дата (как на iPhone 15+ AOD)
+    self.dateLabel = [[UILabel alloc] init];
+    self.dateLabel.textAlignment = NSTextAlignmentCenter;
+    self.dateLabel.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightMedium];
+    self.dateLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.52];
+    [self.clockContainer addSubview:self.dateLabel];
+
+    // Время (крупное, тонко-приглушённое, без лишних элементов)
+    UIFont *baseTimeFont = [UIFont systemFontOfSize:92.0 weight:UIFontWeightBold];
+    UIFontDescriptor *roundedDesc = [baseTimeFont.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];
+    self.timeLabel = [[UILabel alloc] init];
+    self.timeLabel.textAlignment = NSTextAlignmentCenter;
+    self.timeLabel.font = roundedDesc ? [UIFont fontWithDescriptor:roundedDesc size:92.0] : baseTimeFont;
+    self.timeLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.68];
+    [self.clockContainer addSubview:self.timeLabel];
+
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(handleWakeTap)];
+    [self.view addGestureRecognizer:tap];
+
+    [self updateTimeText];
+    __weak typeof(self) weakSelf = self;
+    self.clockTimer = [NSTimer scheduledTimerWithTimeInterval:15.0 repeats:YES block:^(NSTimer *timer) {
+        [weakSelf updateTimeText];
+        weakSelf.driftTick++;
+        if (weakSelf.driftTick % 4 == 0) {
+            [weakSelf applyBurnInDrift];
+        }
+    }];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGRect b = self.view.bounds;
+    CGFloat topY = MAX(68.0, self.view.safeAreaInsets.top + 38.0);
+    self.clockContainer.bounds = CGRectMake(0, 0, b.size.width, 150.0);
+    self.clockContainer.center = CGPointMake(b.size.width / 2.0, topY + 75.0);
+
+    self.dateLabel.frame = CGRectMake(16.0, 0.0, b.size.width - 32.0, 28.0);
+    self.timeLabel.frame = CGRectMake(12.0, 26.0, b.size.width - 24.0, 108.0);
+}
+
+- (void)updateTimeText {
+    NSDate *now = [NSDate date];
+    NSLocale *ru = [NSLocale localeWithLocaleIdentifier:@"ru_RU"];
+
+    NSDateFormatter *timeFmt = [[NSDateFormatter alloc] init];
+    timeFmt.locale = ru;
+    timeFmt.dateFormat = @"HH:mm";
+    self.timeLabel.text = [timeFmt stringFromDate:now];
+
+    NSDateFormatter *dateFmt = [[NSDateFormatter alloc] init];
+    dateFmt.locale = ru;
+    dateFmt.dateFormat = @"EEEE, d MMMM";
+    self.dateLabel.text = [dateFmt stringFromDate:now];
+}
+
+- (void)applyBurnInDrift {
+    static const CGFloat offsets[4][2] = {{0, 0}, {3, 2}, {-3, 4}, {2, -2}};
+    NSInteger idx = (self.driftTick / 4) % 4;
+    [UIView animateWithDuration:1.2 animations:^{
+        self.clockContainer.transform = CGAffineTransformMakeTranslation(offsets[idx][0], offsets[idx][1]);
+    }];
+}
+
+- (void)handleWakeTap {
+    if (self.onDismiss) {
+        self.onDismiss();
+    }
+}
+
+- (void)dealloc {
+    [self.clockTimer invalidate];
+    self.clockTimer = nil;
+}
+
+@end
+
+@interface STAODManager : NSObject
+@property (nonatomic, strong) UIWindow *aodWindow;
+@property (nonatomic, strong) STAODViewController *aodVC;
+@property (nonatomic, assign) CGFloat savedBrightness;
+@property (nonatomic, assign) BOOL isActive;
++ (instancetype)shared;
+- (void)showAOD;
+- (void)hideAOD;
+@end
+
+@implementation STAODManager
+
++ (instancetype)shared {
+    static STAODManager *inst = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        inst = [[STAODManager alloc] init];
+    });
+    return inst;
+}
+
+- (UIWindowScene *)activeWindowScene {
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
         if ([scene isKindOfClass:[UIWindowScene class]] &&
-            (scene.activationState == UISceneActivationStateForegroundActive ||
-             scene.activationState == UISceneActivationStateForegroundInactive)) {
+            scene.activationState == UISceneActivationStateForegroundActive) {
+            return (UIWindowScene *)scene;
+        }
+    }
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if ([scene isKindOfClass:[UIWindowScene class]]) {
             return (UIWindowScene *)scene;
         }
     }
     return nil;
 }
 
-static UIWindow *st_activeKeyWindow(void) {
-    UIWindowScene *scene = st_activeWindowScene();
-    for (UIWindow *win in scene.windows) {
-        if (win.isKeyWindow) return win;
-    }
-    return scene.windows.firstObject;
+- (void)showAOD {
+    if (self.isActive || !kEnabled || !kAodEnabled) return;
+    self.isActive = YES;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self.savedBrightness = [UIScreen mainScreen].brightness;
+        [UIScreen mainScreen].brightness = 0.10;
+        [UIApplication sharedApplication].idleTimerDisabled = YES;
+
+        UIWindowScene *scene = [self activeWindowScene];
+        if (scene) {
+            self.aodWindow = [[UIWindow alloc] initWithWindowScene:scene];
+            self.aodWindow.frame = scene.coordinateSpace.bounds;
+        } else {
+            self.aodWindow = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+        }
+
+        // Окно выше статус-бара, кнопок фонарика/камеры, уведомлений и полоски Home Bar
+        self.aodWindow.windowLevel = UIWindowLevelAlert + 5000.0;
+        self.aodWindow.backgroundColor = [UIColor blackColor];
+        self.aodWindow.alpha = 0.0;
+
+        self.aodVC = [[STAODViewController alloc] init];
+        __weak typeof(self) weakSelf = self;
+        self.aodVC.onDismiss = ^{
+            [weakSelf hideAOD];
+        };
+
+        self.aodWindow.rootViewController = self.aodVC;
+        self.aodWindow.hidden = NO;
+
+        [UIView animateWithDuration:0.25 animations:^{
+            self.aodWindow.alpha = 1.0;
+        }];
+    });
 }
 
-static void st_getBatteryStats(double *outWatts, double *outTempC, NSInteger *outPercent, BOOL *outCharging) {
-    UIDevice *dev = [UIDevice currentDevice];
-    dev.batteryMonitoringEnabled = YES;
-    NSInteger pct = (NSInteger)round(dev.batteryLevel * 100.0);
+- (void)hideAOD {
+    if (!self.isActive) return;
+    self.isActive = NO;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [UIScreen mainScreen].brightness = MAX(0.05, self.savedBrightness);
+        [UIApplication sharedApplication].idleTimerDisabled = NO;
+
+        UIWindow *win = self.aodWindow;
+        [self.aodVC.clockTimer invalidate];
+        self.aodVC.clockTimer = nil;
+
+        [UIView animateWithDuration:0.18 animations:^{
+            win.alpha = 0.0;
+        } completion:^(BOOL finished) {
+            win.hidden = YES;
+            win.rootViewController = nil;
+            if (self.aodWindow == win) {
+                self.aodWindow = nil;
+                self.aodVC = nil;
+            }
+        }];
+    });
+}
+
+@end
+
+// ============================================================================
+// Хелперы растянутых часов (исправленное смещение offsetY + Liquid Glass)
+// ============================================================================
+static CGAffineTransform st_makeClockTransform(void) {
+    // Сначала масштабирование, затем чистый перенос по Y в координатах экрана
+    CGAffineTransform scale = CGAffineTransformMakeScale(kScaleX, kStretchY);
+    CGAffineTransform trans = CGAffineTransformMakeTranslation(0.0, kOffsetY);
+    return CGAffineTransformConcat(scale, trans);
+}
+
+static void st_updateBatteryLabelForClock(UIView *clockView) {
+    UIView *parent = clockView.superview;
+    if (!parent) return;
+
+    static const NSInteger kBatTag = 88421;
+    UILabel *batLbl = [parent viewWithTag:kBatTag];
+
+    if (!kEnabled || !kBatteryWattsUnderClock) {
+        batLbl.hidden = YES;
+        return;
+    }
+
+    if (!batLbl) {
+        batLbl = [[UILabel alloc] init];
+        batLbl.tag = kBatTag;
+        batLbl.textAlignment = NSTextAlignmentCenter;
+        batLbl.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightSemibold];
+        batLbl.textColor = [UIColor colorWithWhite:1.0 alpha:0.86];
+        batLbl.layer.shadowColor = [UIColor blackColor].CGColor;
+        batLbl.layer.shadowOpacity = 0.35;
+        batLbl.layer.shadowRadius = 4.0;
+        batLbl.layer.shadowOffset = CGSizeZero;
+        [parent addSubview:batLbl];
+    }
+
+    [UIDevice currentDevice].batteryMonitoringEnabled = YES;
+    int pct = (int)roundf([UIDevice currentDevice].batteryLevel * 100.0f);
     if (pct < 0) pct = 0;
-    BOOL charging = (dev.batteryState == UIDeviceBatteryStateCharging || dev.batteryState == UIDeviceBatteryStateFull);
-
-    double watts = 0.0;
-    double tempC = 0.0;
-
-    static void *iokit = NULL;
-    static CFMutableDictionaryRef (*pIOServiceMatching)(const char *) = NULL;
-    static unsigned int (*pIOServiceGetMatchingService)(unsigned int, CFDictionaryRef) = NULL;
-    static int (*pIORegistryEntryCreateCFProperties)(unsigned int, CFMutableDictionaryRef *, CFAllocatorRef, uint32_t) = NULL;
-    static int (*pIOObjectRelease)(unsigned int) = NULL;
-
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        iokit = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY);
-        if (iokit) {
-            pIOServiceMatching = dlsym(iokit, "IOServiceMatching");
-            pIOServiceGetMatchingService = dlsym(iokit, "IOServiceGetMatchingService");
-            pIORegistryEntryCreateCFProperties = dlsym(iokit, "IORegistryEntryCreateCFProperties");
-            pIOObjectRelease = dlsym(iokit, "IOObjectRelease");
-        }
-    });
-
-    if (pIOServiceMatching && pIOServiceGetMatchingService && pIORegistryEntryCreateCFProperties && pIOObjectRelease) {
-        CFMutableDictionaryRef matching = pIOServiceMatching("IOPMPowerSource");
-        unsigned int service = pIOServiceGetMatchingService(0, matching);
-        if (service) {
-            CFMutableDictionaryRef props = NULL;
-            if (pIORegistryEntryCreateCFProperties(service, &props, kCFAllocatorDefault, 0) == 0 && props) {
-                NSDictionary *dict = (__bridge_transfer NSDictionary *)props;
-                NSNumber *amp = dict[@"InstantAmperage"] ?: dict[@"Amperage"];
-                NSNumber *volt = dict[@"Voltage"];
-                NSNumber *temp = dict[@"Temperature"];
-                if (amp && volt) {
-                    long long a = [amp longLongValue];
-                    long long v = [volt longLongValue];
-                    watts = fabs((double)a * (double)v) / 1000000.0;
-                    if (watts > 150.0) watts = 0.0; // Защита от некорректных signed значений
-                }
-                if (temp) {
-                    tempC = [temp doubleValue] / 100.0;
-                }
-            }
-            pIOObjectRelease(service);
-        }
-    }
-
-    if (outWatts) *outWatts = watts;
-    if (outTempC) *outTempC = tempC;
-    if (outPercent) *outPercent = pct;
-    if (outCharging) *outCharging = charging;
-}
-
-static VPNConnection *st_findHappConnection(void) {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        dlopen("/System/Library/PrivateFrameworks/VPNPreferences.framework/VPNPreferences", RTLD_LAZY);
-    });
-    Class storeClass = objc_getClass("VPNConnectionStore");
-    if (!storeClass) return nil;
-    VPNConnectionStore *store = [storeClass sharedInstance];
-    if (!store) return nil;
-
-    VPNConnection *target = nil;
-    if ([store respondsToSelector:@selector(vpnServicesForCurrentSetWithGrade:)]) {
-        NSArray *services = [store vpnServicesForCurrentSetWithGrade:0];
-        for (NSString *serviceID in services) {
-            VPNConnection *conn = [store connectionWithServiceID:serviceID withGrade:0];
-            if (conn && conn.displayName &&
-                [conn.displayName rangeOfString:@"Happ" options:NSCaseInsensitiveSearch].location != NSNotFound) {
-                target = conn;
-                break;
-            }
-        }
-    }
-    if (!target && [store respondsToSelector:@selector(currentConnectionWithGrade:)]) {
-        target = [store currentConnectionWithGrade:0];
-    }
-    return target;
-}
-
-static BOOL st_isHappVPNConnected(void) {
-    VPNConnection *conn = st_findHappConnection();
-    return (conn && (conn.status == 3 || conn.status == 2));
-}
-
-static BOOL st_toggleHappVPN(void) {
-    VPNConnection *conn = st_findHappConnection();
-    if (!conn) return NO;
-    BOOL newState = NO;
-    if (conn.status == 3 || conn.status == 2) {
-        [conn disconnect];
-        newState = NO;
+    UIDeviceBatteryState st = [UIDevice currentDevice].batteryState;
+    if (st == UIDeviceBatteryStateCharging) {
+        batLbl.text = [NSString stringWithFormat:@"⚡ %d%% • Зарядка", pct];
+    } else if (st == UIDeviceBatteryStateFull) {
+        batLbl.text = @"⚡ 100% • Заряжено";
     } else {
-        [conn connect];
-        newState = YES;
+        batLbl.text = [NSString stringWithFormat:@"%d%%", pct];
     }
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIImpactFeedbackGenerator *haptic = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
-        [haptic prepare];
-        [haptic impactOccurred];
-    });
-    return newState;
+
+    batLbl.hidden = NO;
+    CGRect cf = clockView.frame;
+    batLbl.frame = CGRectMake(0.0, CGRectGetMaxY(cf) + 6.0, parent.bounds.size.width, 20.0);
 }
 
-static void st_registerCustomFontIfNeeded(void) {
-    if (!kCustomFontEnabled) return;
-    if (![[NSFileManager defaultManager] fileExistsAtPath:kCustomFontPath]) return;
-    NSURL *fontURL = [NSURL fileURLWithPath:kCustomFontPath];
-    CFErrorRef error = NULL;
-    CTFontManagerRegisterFontsForURL((__bridge CFURLRef)fontURL, kCTFontManagerScopeProcess, &error);
-    if (error) CFRelease(error);
+static void st_applyClockStyle(UIView *clockView) {
+    if (!clockView) return;
 
-    NSArray *descs = (__bridge_transfer NSArray *)CTFontManagerCreateFontDescriptorsFromURL((__bridge CFURLRef)fontURL);
-    if (descs.count > 0) {
-        UIFontDescriptor *desc = descs.firstObject;
-        kLoadedCustomFontName = [desc objectForKey:UIFontDescriptorNameAttribute];
+    // Отключаем обрезку у контейнеров, чтобы часы свободно двигались вверх и вниз
+    UIView *p = clockView;
+    for (int i = 0; i < 4 && p; i++) {
+        p.clipsToBounds = NO;
+        p.layer.masksToBounds = NO;
+        p = p.superview;
     }
+
+    gApplyingClockTransform = YES;
+    if (kEnabled) {
+        clockView.transform = st_makeClockTransform();
+        clockView.alpha = kLiquidGlass ? kGlassAlpha : 1.0;
+        if (kLiquidGlass) {
+            clockView.layer.shadowColor = [UIColor whiteColor].CGColor;
+            clockView.layer.shadowOpacity = 0.42;
+            clockView.layer.shadowRadius = 9.0;
+            clockView.layer.shadowOffset = CGSizeZero;
+        } else {
+            clockView.layer.shadowOpacity = 0.0;
+        }
+    } else {
+        clockView.transform = CGAffineTransformIdentity;
+        clockView.alpha = 1.0;
+        clockView.layer.shadowOpacity = 0.0;
+    }
+    gApplyingClockTransform = NO;
+
+    st_updateBatteryLabelForClock(clockView);
 }
 
 // ============================================================================
-// #8 Анимация зарядки MagSafe
+// Хелпер плитки VPN в Пункте управления (совместима с CC26 и CCAster)
 // ============================================================================
-@interface STMagSafePresenter : NSObject
-+ (void)showMagSafeAnimation;
+@interface STCCVPNButton : UIButton
+@property (nonatomic, strong) UIView *statusDot;
+@property (nonatomic, strong) UILabel *titleLbl;
+- (void)refreshStatus;
 @end
 
-@implementation STMagSafePresenter
-static UIWindow *gMagSafeWindow = nil;
+@implementation STCCVPNButton
 
-+ (void)showMagSafeAnimation {
-    if (!kEnabled || !kMagSafeAnim) return;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (gMagSafeWindow) {
-            gMagSafeWindow.hidden = YES;
-            gMagSafeWindow = nil;
-        }
-        UIWindowScene *scene = st_activeWindowScene();
-        if (!scene) return;
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self) {
+        self.backgroundColor = [UIColor colorWithWhite:0.12 alpha:0.65];
+        self.layer.cornerRadius = 15.0;
+        self.layer.cornerCurve = kCACornerCurveContinuous;
+        self.layer.borderWidth = 0.8;
+        self.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
+        self.layer.zPosition = 999.0;
 
-        double watts = 0, tempC = 0;
-        NSInteger pct = 0;
-        BOOL charging = NO;
-        st_getBatteryStats(&watts, &tempC, &pct, &charging);
+        self.statusDot = [[UIView alloc] initWithFrame:CGRectMake(12.0, 10.5, 9.0, 9.0)];
+        self.statusDot.layer.cornerRadius = 4.5;
+        self.statusDot.userInteractionEnabled = NO;
+        [self addSubview:self.statusDot];
 
-        UIWindow *win = [[UIWindow alloc] initWithWindowScene:scene];
-        win.frame = scene.coordinateSpace.bounds;
-        win.windowLevel = UIWindowLevelAlert + 50;
-        win.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
-        win.alpha = 0.0;
+        self.titleLbl = [[UILabel alloc] initWithFrame:CGRectMake(26.0, 0.0, frame.size.width - 34.0, frame.size.height)];
+        self.titleLbl.text = @"VPN";
+        self.titleLbl.textColor = [UIColor whiteColor];
+        self.titleLbl.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightBold];
+        self.titleLbl.textAlignment = NSTextAlignmentCenter;
+        self.titleLbl.userInteractionEnabled = NO;
+        [self addSubview:self.titleLbl];
 
-        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissMagSafe)];
-        [win addGestureRecognizer:tap];
+        [self addTarget:self action:@selector(handleTap) forControlEvents:UIControlEventTouchUpInside];
 
-        CGFloat size = 230.0;
-        UIView *card = [[UIView alloc] initWithFrame:CGRectMake((win.bounds.size.width - size) / 2.0,
-                                                                (win.bounds.size.height - size) / 2.0,
-                                                                size, size)];
-        card.layer.cornerRadius = size / 2.0;
-        card.clipsToBounds = YES;
-        card.transform = CGAffineTransformMakeScale(0.72, 0.72);
+        UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleLongPress:)];
+        lp.minimumPressDuration = 0.55;
+        [self addGestureRecognizer:lp];
 
-        UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
-        blur.frame = card.bounds;
-        [card addSubview:blur];
-
-        // Кольцо MagSafe
-        CGFloat ringPad = 16.0;
-        UIBezierPath *ringPath = [UIBezierPath bezierPathWithArcCenter:CGPointMake(size / 2.0, size / 2.0)
-                                                                radius:(size / 2.0 - ringPad)
-                                                            startAngle:-M_PI_2
-                                                              endAngle:(3.0 * M_PI_2)
-                                                             clockwise:YES];
-        CAShapeLayer *trackLayer = [CAShapeLayer layer];
-        trackLayer.path = ringPath.CGPath;
-        trackLayer.fillColor = [UIColor clearColor].CGColor;
-        trackLayer.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.15].CGColor;
-        trackLayer.lineWidth = 12.0;
-        [card.layer addSublayer:trackLayer];
-
-        CAShapeLayer *progressLayer = [CAShapeLayer layer];
-        progressLayer.path = ringPath.CGPath;
-        progressLayer.fillColor = [UIColor clearColor].CGColor;
-        progressLayer.strokeColor = [UIColor colorWithRed:0.19 green:0.82 blue:0.35 alpha:1.0].CGColor;
-        progressLayer.lineWidth = 12.0;
-        progressLayer.lineCap = kCALineCapRound;
-        progressLayer.strokeEnd = MAX(0.06, pct / 100.0);
-        progressLayer.shadowColor = [UIColor colorWithRed:0.19 green:0.82 blue:0.35 alpha:1.0].CGColor;
-        progressLayer.shadowRadius = 10.0;
-        progressLayer.shadowOpacity = 0.85;
-        progressLayer.shadowOffset = CGSizeZero;
-        [card.layer addSublayer:progressLayer];
-
-        CABasicAnimation *strokeAnim = [CABasicAnimation animationWithKeyPath:@"strokeEnd"];
-        strokeAnim.fromValue = @0.0;
-        strokeAnim.toValue = @(MAX(0.06, pct / 100.0));
-        strokeAnim.duration = 0.65;
-        strokeAnim.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
-        [progressLayer addAnimation:strokeAnim forKey:@"magsafeRing"];
-
-        UIImageView *bolt = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"bolt.fill"]];
-        bolt.tintColor = [UIColor colorWithRed:0.19 green:0.82 blue:0.35 alpha:1.0];
-        bolt.contentMode = UIViewContentModeScaleAspectFit;
-        bolt.frame = CGRectMake((size - 32) / 2.0, 44, 32, 32);
-        [card addSubview:bolt];
-
-        UILabel *pctLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 82, size - 24, 52)];
-        pctLabel.text = [NSString stringWithFormat:@"%ld%%", (long)pct];
-        pctLabel.textAlignment = NSTextAlignmentCenter;
-        pctLabel.font = [UIFont systemFontOfSize:44 weight:UIFontWeightBold];
-        pctLabel.textColor = [UIColor whiteColor];
-        [card addSubview:pctLabel];
-
-        UILabel *subLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 138, size - 32, 24)];
-        subLabel.text = (watts > 0.2) ? [NSString stringWithFormat:@"MagSafe • %.1f Вт", watts] : @"MagSafe Зарядка";
-        subLabel.textAlignment = NSTextAlignmentCenter;
-        subLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-        subLabel.textColor = [UIColor colorWithRed:0.35 green:0.92 blue:0.48 alpha:1.0];
-        [card addSubview:subLabel];
-
-        [win addSubview:card];
-        [win makeKeyAndVisible];
-        gMagSafeWindow = win;
-
-        UIImpactFeedbackGenerator *haptic = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleHeavy];
-        [haptic prepare];
-        [haptic impactOccurred];
-
-        [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.72 initialSpringVelocity:0.6 options:0 animations:^{
-            win.alpha = 1.0;
-            card.transform = CGAffineTransformIdentity;
-        } completion:nil];
-
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            [self dismissMagSafe];
-        });
-    });
+        [self refreshStatus];
+    }
+    return self;
 }
 
-+ (void)dismissMagSafe {
-    if (!gMagSafeWindow) return;
-    UIWindow *win = gMagSafeWindow;
-    gMagSafeWindow = nil;
-    [UIView animateWithDuration:0.3 animations:^{
-        win.alpha = 0.0;
+- (void)refreshStatus {
+    BOOL on = st_isVPNConnected();
+    if (on) {
+        self.statusDot.backgroundColor = [UIColor colorWithRed:0.18 green:0.88 blue:0.46 alpha:1.0];
+        self.layer.borderColor = [UIColor colorWithRed:0.18 green:0.88 blue:0.46 alpha:0.65].CGColor;
+    } else {
+        self.statusDot.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.35];
+        self.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
+    }
+}
+
+- (void)handleTap {
+    [UIView animateWithDuration:0.08 animations:^{
+        self.transform = CGAffineTransformMakeScale(0.92, 0.92);
     } completion:^(BOOL finished) {
-        win.hidden = YES;
+        [UIView animateWithDuration:0.14 animations:^{
+            self.transform = CGAffineTransformIdentity;
+        }];
     }];
-}
-@end
 
-// ============================================================================
-// #69 Плавающий FPS / CPU / RAM Монитор
-// ============================================================================
-@interface STPerfHUD : NSObject
-+ (void)updateState;
-@end
+    st_toggleHappVPN();
 
-@implementation STPerfHUD
-static UIWindow *gHudWindow = nil;
-static UILabel *gHudLabel = nil;
-static CADisplayLink *gDisplayLink = nil;
-static NSInteger gFrameCount = 0;
-static CFTimeInterval gLastTimestamp = 0;
-
-+ (void)updateState {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        BOOL isSB = [[NSBundle mainBundle].bundleIdentifier isEqualToString:@"com.apple.springboard"];
-        BOOL shouldShow = kEnabled && kFpsHud && (!kFpsHudAppsOnly || !isSB);
-
-        if (!shouldShow) {
-            [gDisplayLink invalidate];
-            gDisplayLink = nil;
-            if (gHudWindow) {
-                gHudWindow.hidden = YES;
-                gHudWindow = nil;
-                gHudLabel = nil;
-            }
-            return;
-        }
-
-        if (gHudWindow) return;
-        UIWindowScene *scene = st_activeWindowScene();
-        if (!scene) return;
-
-        UIWindow *win = [[UIWindow alloc] initWithWindowScene:scene];
-        win.frame = CGRectMake(14, 48, 178, 26);
-        win.windowLevel = UIWindowLevelStatusBar + 100;
-        win.backgroundColor = [UIColor colorWithWhite:0.05 alpha:0.75];
-        win.layer.cornerRadius = 13.0;
-        win.layer.borderWidth = 0.6;
-        win.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.25].CGColor;
-        win.clipsToBounds = YES;
-
-        UILabel *lbl = [[UILabel alloc] initWithFrame:win.bounds];
-        lbl.textAlignment = NSTextAlignmentCenter;
-        lbl.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightBold];
-        lbl.textColor = [UIColor colorWithRed:0.35 green:0.95 blue:0.55 alpha:1.0];
-        lbl.text = @"60 FPS • --% • --M";
-        [win addSubview:lbl];
-
-        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handlePan:)];
-        [win addGestureRecognizer:pan];
-
-        win.hidden = NO;
-        gHudWindow = win;
-        gHudLabel = lbl;
-        gFrameCount = 0;
-        gLastTimestamp = 0;
-
-        gDisplayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
-        [gDisplayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [self refreshStatus];
+    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [self refreshStatus];
     });
 }
 
-+ (void)handlePan:(UIPanGestureRecognizer *)pan {
-    UIView *v = pan.view;
-    CGPoint t = [pan translationInView:v.superview];
-    v.center = CGPointMake(v.center.x + t.x, v.center.y + t.y);
-    [pan setTranslation:CGPointZero inView:v.superview];
-}
-
-+ (void)tick:(CADisplayLink *)link {
-    if (gLastTimestamp == 0) {
-        gLastTimestamp = link.timestamp;
-        return;
-    }
-    gFrameCount++;
-    CFTimeInterval delta = link.timestamp - gLastTimestamp;
-    if (delta >= 0.5) {
-        NSInteger fps = (NSInteger)round(gFrameCount / delta);
-        gFrameCount = 0;
-        gLastTimestamp = link.timestamp;
-
-        // RAM процесса
-        task_vm_info_data_t vmInfo;
-        mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
-        double ramMB = 0;
-        if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vmInfo, &count) == KERN_SUCCESS) {
-            ramMB = (double)vmInfo.phys_footprint / (1024.0 * 1024.0);
-        }
-
-        // CPU потока
-        thread_act_array_t threads;
-        mach_msg_type_number_t threadCount = 0;
-        double totalCpu = 0;
-        if (task_threads(mach_task_self(), &threads, &threadCount) == KERN_SUCCESS) {
-            for (mach_msg_type_number_t i = 0; i < threadCount; i++) {
-                thread_basic_info_data_t tInfo;
-                mach_msg_type_number_t tCount = THREAD_BASIC_INFO_COUNT;
-                if (thread_info(threads[i], THREAD_BASIC_INFO, (thread_info_t)&tInfo, &tCount) == KERN_SUCCESS) {
-                    if (!(tInfo.flags & TH_FLAGS_IDLE)) {
-                        totalCpu += (tInfo.cpu_usage / (double)TH_USAGE_SCALE) * 100.0;
-                    }
-                }
-                mach_port_deallocate(mach_task_self(), threads[i]);
-            }
-            vm_deallocate(mach_task_self(), (vm_address_t)threads, threadCount * sizeof(thread_t));
-        }
-
-        gHudLabel.text = [NSString stringWithFormat:@"%ld FPS • %.0f%% • %.0fM", (long)fps, totalCpu, ramMB];
+- (void)handleLongPress:(UILongPressGestureRecognizer *)gr {
+    if (gr.state == UIGestureRecognizerStateBegan) {
+        st_openHappScheme(@"happ://open");
     }
 }
+
 @end
 
 // ============================================================================
-// #68 Менеджер буфера обмена (Последние 20 записей на клавиатуре)
-// ============================================================================
-@interface STClipboardOverlay : NSObject
-+ (void)toggleOverlay;
-@end
-
-@implementation STClipboardOverlay
-static UIView *gClipView = nil;
-
-+ (void)saveString:(NSString *)str {
-    if (!kClipboardManager || str.length == 0) return;
-    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kSuiteName];
-    NSMutableArray *hist = [[prefs arrayForKey:@"clipboardHistory"] mutableCopy] ?: [NSMutableArray array];
-    [hist removeObject:str];
-    [hist insertObject:str atIndex:0];
-    if (hist.count > 20) {
-        [hist removeObjectsInRange:NSMakeRange(20, hist.count - 20)];
-    }
-    [prefs setObject:hist forKey:@"clipboardHistory"];
-}
-
-+ (void)toggleOverlay {
-    UIWindow *win = st_activeKeyWindow();
-    if (!win) return;
-    if (gClipView) {
-        [gClipView removeFromSuperview];
-        gClipView = nil;
-        return;
-    }
-
-    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kSuiteName];
-    NSArray *hist = [prefs arrayForKey:@"clipboardHistory"] ?: @[];
-
-    CGFloat w = MIN(330.0, win.bounds.size.width - 32.0);
-    CGFloat h = 290.0;
-    UIView *box = [[UIView alloc] initWithFrame:CGRectMake((win.bounds.size.width - w) / 2.0, 90, w, h)];
-    box.layer.cornerRadius = 18.0;
-    box.clipsToBounds = YES;
-    box.layer.borderWidth = 0.8;
-    box.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.3].CGColor;
-
-    UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
-    blur.frame = box.bounds;
-    [box addSubview:blur];
-
-    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 10, w - 90, 24)];
-    title.text = @"Буфер обмена (20)";
-    title.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
-    title.textColor = [UIColor whiteColor];
-    [box addSubview:title];
-
-    UIButton *closeBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    closeBtn.frame = CGRectMake(w - 74, 8, 64, 28);
-    [closeBtn setTitle:@"Закрыть" forState:UIControlStateNormal];
-    closeBtn.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    [closeBtn addTarget:self action:@selector(toggleOverlay) forControlEvents:UIControlEventTouchUpInside];
-    [box addSubview:closeBtn];
-
-    UIScrollView *scroll = [[UIScrollView alloc] initWithFrame:CGRectMake(10, 42, w - 20, h - 50)];
-    CGFloat y = 0;
-    if (hist.count == 0) {
-        UILabel *empty = [[UILabel alloc] initWithFrame:CGRectMake(0, 60, w - 20, 30)];
-        empty.text = @"История пока пуста";
-        empty.textAlignment = NSTextAlignmentCenter;
-        empty.textColor = [UIColor lightGrayColor];
-        [scroll addSubview:empty];
-    } else {
-        for (NSUInteger i = 0; i < hist.count; i++) {
-            NSString *item = hist[i];
-            UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
-            row.frame = CGRectMake(0, y, w - 20, 38);
-            row.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
-            row.layer.cornerRadius = 10.0;
-            row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-            NSString *clean = [item stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
-            [row setTitle:[NSString stringWithFormat:@"  %@", clean] forState:UIControlStateNormal];
-            [row setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-            row.titleLabel.font = [UIFont systemFontOfSize:13];
-            row.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-            row.tag = (NSInteger)i;
-            [row addTarget:self action:@selector(selectClipItem:) forControlEvents:UIControlEventTouchUpInside];
-            [scroll addSubview:row];
-            y += 44;
-        }
-    }
-    scroll.contentSize = CGSizeMake(w - 20, y);
-    [box addSubview:scroll];
-
-    [win addSubview:box];
-    gClipView = box;
-}
-
-+ (void)selectClipItem:(UIButton *)sender {
-    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kSuiteName];
-    NSArray *hist = [prefs arrayForKey:@"clipboardHistory"];
-    if (sender.tag < (NSInteger)hist.count) {
-        NSString *text = hist[sender.tag];
-        [UIPasteboard generalPasteboard].string = text;
-        UIWindow *win = st_activeKeyWindow();
-        UIResponder *resp = [win performSelector:@selector(firstResponder)];
-        if ([resp conformsToProtocol:@protocol(UITextInput)]) {
-            [(id<UITextInput>)resp insertText:text];
-        }
-    }
-    [self toggleOverlay];
-}
-@end
-
-// ============================================================================
-// ГРУППА 1: SpringBoard (Clock26, Ватты, AOD, CC26/CCAster VPN & %, Погода)
+// ХУКИ SPRINGBOARD
 // ============================================================================
 %group SpringBoardHooks
 
+// 1. Растянутые часы + рабочее смещение вверх/вниз (offsetY)
 %hook CSProminentTimeView
 
 - (void)didMoveToWindow {
     %orig;
     if (self.window) {
-        st_loadPrefs();
-        [self st_applyClockStyle];
+        if (!gClockViews) gClockViews = [NSHashTable weakObjectsHashTable];
+        [gClockViews addObject:self];
+        st_applyClockStyle(self);
     }
 }
 
 - (void)layoutSubviews {
     %orig;
-    [self st_applyClockStyle];
+    st_applyClockStyle(self);
 }
 
-%new
-- (void)st_applyClockStyle {
-    UILabel *batLabel = [self viewWithTag:2609];
-
-    if (!kEnabled) {
-        self.transform = CGAffineTransformIdentity;
-        self.alpha = 1.0;
-        self.layer.shadowOpacity = 0.0;
-        [batLabel removeFromSuperview];
+- (void)setTransform:(CGAffineTransform)transform {
+    if (kEnabled && !gApplyingClockTransform) {
+        %orig(st_makeClockTransform());
         return;
     }
-
-    self.clipsToBounds = NO;
-    if (self.superview) {
-        self.superview.clipsToBounds = NO;
-    }
-
-    CGAffineTransform scale = CGAffineTransformMakeScale(kScaleX, kStretchY);
-    CGAffineTransform translate = CGAffineTransformMakeTranslation(0, kOffsetY);
-    CGAffineTransform finalTransform = CGAffineTransformConcat(scale, translate);
-
-    if (!CGAffineTransformEqualToTransform(self.transform, finalTransform)) {
-        self.transform = finalTransform;
-    }
-
-    if (kLiquidGlass) {
-        self.alpha = kGlassAlpha;
-        self.layer.shadowColor = [UIColor whiteColor].CGColor;
-        self.layer.shadowOffset = CGSizeMake(0, 0);
-        self.layer.shadowRadius = 10.0;
-        self.layer.shadowOpacity = 0.55;
-        self.layer.masksToBounds = NO;
-    } else {
-        self.alpha = 1.0;
-        self.layer.shadowOpacity = 0.0;
-    }
-
-    // #9 Батарея, ватты и температура прямо под часами
-    if (kBatteryWattsUnderClock) {
-        if (!batLabel) {
-            batLabel = [[UILabel alloc] init];
-            batLabel.tag = 2609;
-            batLabel.textAlignment = NSTextAlignmentCenter;
-            batLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-            batLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.92];
-            batLabel.layer.shadowColor = [UIColor blackColor].CGColor;
-            batLabel.layer.shadowRadius = 3.0;
-            batLabel.layer.shadowOpacity = 0.6;
-            batLabel.layer.shadowOffset = CGSizeMake(0, 1);
-            [self addSubview:batLabel];
-        }
-        double watts = 0, tempC = 0;
-        NSInteger pct = 0;
-        BOOL charging = NO;
-        st_getBatteryStats(&watts, &tempC, &pct, &charging);
-
-        NSMutableArray *parts = [NSMutableArray array];
-        [parts addObject:[NSString stringWithFormat:@"%@ %ld%%", charging ? @"⚡" : @"🔋", (long)pct]];
-        if (watts > 0.1) {
-            [parts addObject:[NSString stringWithFormat:@"%.1f Вт", watts]];
-        }
-        if (tempC > 1.0) {
-            [parts addObject:[NSString stringWithFormat:@"%.1f°C", tempC]];
-        }
-        batLabel.text = [parts componentsJoinedByString:@" • "];
-
-        // Компенсируем растяжение часов, чтобы текст под ними оставался ровным
-        CGFloat invX = (kScaleX > 0.1) ? (1.0 / kScaleX) : 1.0;
-        CGFloat invY = (kStretchY > 0.1) ? (1.0 / kStretchY) : 1.0;
-        batLabel.transform = CGAffineTransformIdentity;
-        batLabel.frame = CGRectMake(-40, self.bounds.size.height + 4.0, self.bounds.size.width + 80, 22.0);
-        batLabel.transform = CGAffineTransformMakeScale(invX, invY);
-    } else {
-        [batLabel removeFromSuperview];
-    }
+    %orig;
 }
 
 %end
 
-// Зажатие кнопки выключения -> Happ VPN
+// 2. Активация чистого iPhone 15+ AOD двойным тапом на экране блокировки
+%hook CSCoverSheetViewController
+
+- (void)viewDidLoad {
+    %orig;
+    UITapGestureRecognizer *aodTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(st_handleAODDoubleTap:)];
+    aodTap.numberOfTapsRequired = 2;
+    aodTap.cancelsTouchesInView = NO;
+    [self.view addGestureRecognizer:aodTap];
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    %orig;
+    [[STAODManager shared] hideAOD];
+}
+
+%new
+- (void)st_handleAODDoubleTap:(UITapGestureRecognizer *)gr {
+    if (!kEnabled || !kAodEnabled) return;
+    [[STAODManager shared] showAOD];
+}
+
+%end
+
+// 3. Рабочая кнопка VPN (happ://toggle) в Пункте управления
+%hook CCUIModularControlCenterOverlayViewController
+
+- (void)viewDidLayoutSubviews {
+    %orig;
+    static const NSInteger kVpnBtnTag = 992601;
+    STCCVPNButton *btn = (STCCVPNButton *)[self.view viewWithTag:kVpnBtnTag];
+
+    if (!kEnabled || !kCcVpnButton) {
+        [btn removeFromSuperview];
+        return;
+    }
+
+    if (!btn) {
+        btn = [[STCCVPNButton alloc] initWithFrame:CGRectMake(0, 0, 86.0, 30.0)];
+        btn.tag = kVpnBtnTag;
+        [self.view addSubview:btn];
+    }
+
+    CGFloat topInset = MAX(42.0, self.view.safeAreaInsets.top + 4.0);
+    btn.frame = CGRectMake((self.view.bounds.size.width - 86.0) / 2.0, topInset, 86.0, 30.0);
+    [self.view bringSubviewToFront:btn];
+    [btn refreshStatus];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    STCCVPNButton *btn = (STCCVPNButton *)[self.view viewWithTag:992601];
+    [btn refreshStatus];
+}
+
+%end
+
+// 4. Удержание кнопки питания для переключения VPN (если включено в настройках)
 %hook SBLockHardwareButtonActions
 
 - (void)performLongPressActions {
@@ -736,219 +664,37 @@ static UIView *gClipView = nil;
 
 %end
 
-// #24 Проценты на ползунках Пункта управления (совместимо с CC26 и CCAster)
-%hook CCUIContinuousSliderView
+// 5. Проценты на слайдерах яркости и громкости в Пункте управления
+%hook CCUIBaseSliderView
 
 - (void)layoutSubviews {
     %orig;
-    UILabel *pctLbl = [self viewWithTag:2624];
+    static const NSInteger kPctTag = 992610;
+    UILabel *lbl = (UILabel *)[self viewWithTag:kPctTag];
+
     if (!kEnabled || !kCcSliderPercent) {
-        [pctLbl removeFromSuperview];
-        return;
-    }
-    if (!pctLbl) {
-        pctLbl = [[UILabel alloc] init];
-        pctLbl.tag = 2624;
-        pctLbl.textAlignment = NSTextAlignmentCenter;
-        pctLbl.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightBold];
-        pctLbl.textColor = [UIColor whiteColor];
-        pctLbl.userInteractionEnabled = NO;
-        pctLbl.layer.zPosition = 999;
-        pctLbl.layer.shadowColor = [UIColor blackColor].CGColor;
-        pctLbl.layer.shadowRadius = 2.5;
-        pctLbl.layer.shadowOpacity = 0.75;
-        pctLbl.layer.shadowOffset = CGSizeMake(0, 1);
-        [self addSubview:pctLbl];
-    }
-    NSInteger val = (NSInteger)round(self.value * 100.0);
-    if (val < 0) val = 0;
-    if (val > 100) val = 100;
-    pctLbl.text = [NSString stringWithFormat:@"%ld%%", (long)val];
-    pctLbl.frame = CGRectMake(0, self.bounds.size.height - 26.0, self.bounds.size.width, 18.0);
-}
-
-%end
-
-// #23 Плитка-капсула переключения Happ VPN в Пункте управления (поверх CC26 и CCAster)
-%hook CCUIModularControlCenterOverlayViewController
-
-- (void)viewWillAppear:(BOOL)animated {
-    %orig;
-    UIButton *vpnBtn = [self.view viewWithTag:2623];
-    if (!kEnabled || !kCcVpnButton) {
-        [vpnBtn removeFromSuperview];
-        return;
-    }
-    if (!vpnBtn) {
-        vpnBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-        vpnBtn.tag = 2623;
-        vpnBtn.layer.cornerRadius = 15.0;
-        vpnBtn.layer.borderWidth = 0.8;
-        vpnBtn.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
-        vpnBtn.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
-        [vpnBtn addTarget:self action:@selector(st_ccVpnTapped:) forControlEvents:UIControlEventTouchUpInside];
-        [self.view addSubview:vpnBtn];
-    }
-    vpnBtn.frame = CGRectMake((self.view.bounds.size.width - 134.0) / 2.0, 44.0, 134.0, 30.0);
-    BOOL active = st_isHappVPNConnected();
-    [vpnBtn setTitle:(active ? @"● Happ VPN: ON" : @"○ Happ VPN: OFF") forState:UIControlStateNormal];
-    [vpnBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    vpnBtn.backgroundColor = active
-        ? [UIColor colorWithRed:0.18 green:0.78 blue:0.36 alpha:0.85]
-        : [UIColor colorWithWhite:0.15 alpha:0.65];
-}
-
-%new
-- (void)st_ccVpnTapped:(UIButton *)sender {
-    BOOL nowActive = st_toggleHappVPN();
-    [sender setTitle:(nowActive ? @"● Happ VPN: ON" : @"○ Happ VPN: OFF") forState:UIControlStateNormal];
-    sender.backgroundColor = nowActive
-        ? [UIColor colorWithRed:0.18 green:0.78 blue:0.36 alpha:0.85]
-        : [UIColor colorWithWhite:0.15 alpha:0.65];
-}
-
-%end
-
-// #10 Always-On Display (OLED AOD по двойному тапу на экран блокировки)
-%hook CSCoverSheetViewController
-
-- (void)viewDidLoad {
-    %orig;
-    UITapGestureRecognizer *dblTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(st_toggleAOD)];
-    dblTap.numberOfTapsRequired = 2;
-    [self.view addGestureRecognizer:dblTap];
-}
-
-- (void)viewWillDisappear:(BOOL)animated {
-    %orig;
-    UIView *aod = [self.view viewWithTag:2610];
-    [aod removeFromSuperview];
-}
-
-%new
-- (void)st_toggleAOD {
-    if (!kEnabled || !kAodEnabled) return;
-    UIView *existing = [self.view viewWithTag:2610];
-    if (existing) {
-        [UIView animateWithDuration:0.2 animations:^{ existing.alpha = 0.0; } completion:^(BOOL f) { [existing removeFromSuperview]; }];
+        [lbl removeFromSuperview];
         return;
     }
 
-    UIView *aod = [[UIView alloc] initWithFrame:self.view.bounds];
-    aod.tag = 2610;
-    aod.backgroundColor = [UIColor blackColor]; // Чистый OLED чёрный
-    aod.alpha = 0.0;
-
-    UITapGestureRecognizer *wakeTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(st_toggleAOD)];
-    [aod addGestureRecognizer:wakeTap];
-
-    NSDateFormatter *tf = [[NSDateFormatter alloc] init];
-    tf.dateFormat = @"HH:mm";
-    UILabel *timeLbl = [[UILabel alloc] initWithFrame:CGRectMake(0, 140, aod.bounds.size.width, 74)];
-    timeLbl.text = [tf stringFromDate:[NSDate date]];
-    timeLbl.textAlignment = NSTextAlignmentCenter;
-    timeLbl.font = [UIFont systemFontOfSize:64 weight:UIFontWeightThin];
-    timeLbl.textColor = [UIColor colorWithWhite:0.55 alpha:1.0];
-    [aod addSubview:timeLbl];
-
-    double watts = 0, tempC = 0;
-    NSInteger pct = 0;
-    BOOL charging = NO;
-    st_getBatteryStats(&watts, &tempC, &pct, &charging);
-
-    UILabel *batLbl = [[UILabel alloc] initWithFrame:CGRectMake(0, 218, aod.bounds.size.width, 24)];
-    batLbl.text = [NSString stringWithFormat:@"%@ %ld%%", charging ? @"⚡" : @"🔋", (long)pct];
-    batLbl.textAlignment = NSTextAlignmentCenter;
-    batLbl.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-    batLbl.textColor = [UIColor colorWithWhite:0.42 alpha:1.0];
-    [aod addSubview:batLbl];
-
-    [self.view addSubview:aod];
-    [UIView animateWithDuration:0.3 animations:^{ aod.alpha = 1.0; }];
-}
-
-%end
-
-// #95 Снег или Дождь на рабочем столе
-%hook SBIconController
-
-- (void)viewDidLayoutSubviews {
-    %orig;
-    CAEmitterLayer *oldLayer = nil;
-    for (CALayer *sub in self.view.layer.sublayers) {
-        if ([sub.name isEqualToString:@"STWeatherEmitter"]) {
-            oldLayer = (CAEmitterLayer *)sub;
-            break;
-        }
+    if (!lbl) {
+        lbl = [[UILabel alloc] init];
+        lbl.tag = kPctTag;
+        lbl.textAlignment = NSTextAlignmentCenter;
+        lbl.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightBold];
+        lbl.textColor = [UIColor colorWithWhite:1.0 alpha:0.92];
+        lbl.userInteractionEnabled = NO;
+        lbl.layer.shadowColor = [UIColor blackColor].CGColor;
+        lbl.layer.shadowOpacity = 0.4;
+        lbl.layer.shadowRadius = 3.0;
+        lbl.layer.shadowOffset = CGSizeZero;
+        [self addSubview:lbl];
     }
 
-    BOOL lowPower = [NSProcessInfo processInfo].isLowPowerModeEnabled;
-    if (!kEnabled || kWeatherMode == 0 || lowPower) {
-        [oldLayer removeFromSuperlayer];
-        return;
-    }
-
-    if (!oldLayer) {
-        CAEmitterLayer *emitter = [CAEmitterLayer layer];
-        emitter.name = @"STWeatherEmitter";
-        emitter.emitterPosition = CGPointMake(self.view.bounds.size.width / 2.0, -10.0);
-        emitter.emitterSize = CGSizeMake(self.view.bounds.size.width, 1.0);
-        emitter.emitterShape = kCAEmitterLayerLine;
-
-        CAEmitterCell *cell = [CAEmitterCell emitterCell];
-        if (kWeatherMode == 1) {
-            // Снег
-            UIGraphicsBeginImageContextWithOptions(CGSizeMake(8, 8), NO, 0);
-            [[UIColor whiteColor] setFill];
-            [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(0, 0, 8, 8)] fill];
-            UIImage *snowImg = UIGraphicsGetImageFromCurrentImageContext();
-            UIGraphicsEndImageContext();
-
-            cell.contents = (id)snowImg.CGImage;
-            cell.birthRate = 18.0;
-            cell.lifetime = 14.0;
-            cell.velocity = 55.0;
-            cell.velocityRange = 25.0;
-            cell.yAcceleration = 8.0;
-            cell.xAcceleration = 6.0;
-            cell.scale = 0.45;
-            cell.scaleRange = 0.25;
-            cell.alphaSpeed = -0.05;
-        } else {
-            // Дождь
-            UIGraphicsBeginImageContextWithOptions(CGSizeMake(2, 16), NO, 0);
-            [[UIColor colorWithRed:0.75 green:0.88 blue:1.0 alpha:0.65] setFill];
-            UIRectFill(CGRectMake(0, 0, 2, 16));
-            UIImage *rainImg = UIGraphicsGetImageFromCurrentImageContext();
-            UIGraphicsEndImageContext();
-
-            cell.contents = (id)rainImg.CGImage;
-            cell.birthRate = 55.0;
-            cell.lifetime = 2.5;
-            cell.velocity = 480.0;
-            cell.velocityRange = 120.0;
-            cell.yAcceleration = 220.0;
-            cell.emissionLongitude = M_PI_2;
-        }
-
-        emitter.emitterCells = @[cell];
-        [self.view.layer insertSublayer:emitter atIndex:1];
-    } else {
-        oldLayer.emitterPosition = CGPointMake(self.view.bounds.size.width / 2.0, -10.0);
-        oldLayer.emitterSize = CGSizeMake(self.view.bounds.size.width, 1.0);
-    }
-}
-
-%end
-
-// #65 Свой оператор связи
-%hook SBTelephonyManager
-
-- (NSString *)operatorName {
-    if (kEnabled && kSpoofDevice && kCustomCarrier.length > 0) {
-        return kCustomCarrier;
-    }
-    return %orig;
+    int pct = (int)roundf(MAX(0.0f, MIN(1.0f, self.value)) * 100.0f);
+    lbl.text = [NSString stringWithFormat:@"%d%%", pct];
+    lbl.frame = CGRectMake(0.0, 12.0, self.bounds.size.width, 20.0);
+    [self bringSubviewToFront:lbl];
 }
 
 %end
@@ -956,249 +702,41 @@ static UIView *gClipView = nil;
 %end // SpringBoardHooks
 
 // ============================================================================
-// ГРУППА 2: Настройки (Подмена модели e.g. iPhone 100 и памяти e.g. 10 ТБ)
+// ХУКИ ПРИЛОЖЕНИЙ (Принудительный PiP)
 // ============================================================================
-%group PreferencesHooks
+%group AppHooks
 
-%hook UITableViewCell
-
-- (void)layoutSubviews {
-    %orig;
-    if (!kEnabled || !kSpoofDevice) return;
-    NSString *title = self.textLabel.text;
-    if (!title) return;
-
-    if ([title isEqualToString:@"Название модели"] || [title isEqualToString:@"Model Name"]) {
-        self.detailTextLabel.text = kCustomModel;
-    } else if ([title isEqualToString:@"Ёмкость"] || [title isEqualToString:@"Capacity"]) {
-        self.detailTextLabel.text = kCustomStorage;
-    }
-}
-
-%end
-
-%end // PreferencesHooks
-
-// ============================================================================
-// ГРУППА 3: Общие UIKit хуки (Статус-бар, Клавиатура, PiP, Шрифты, Устройство)
-// ============================================================================
-%group CommonHooks
-
-// #36 Минималистичная батарея в статус-баре
-%hook _UIBatteryView
-
-- (void)layoutSubviews {
-    %orig;
-    UILabel *minLbl = [self viewWithTag:2636];
-    if (!kEnabled || !kMinimalBattery) {
-        [minLbl removeFromSuperview];
-        for (CALayer *l in self.layer.sublayers) l.hidden = NO;
-        return;
-    }
-    for (CALayer *l in self.layer.sublayers) {
-        l.hidden = YES;
-    }
-    if (!minLbl) {
-        minLbl = [[UILabel alloc] init];
-        minLbl.tag = 2636;
-        minLbl.textAlignment = NSTextAlignmentCenter;
-        minLbl.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightHeavy];
-        [self addSubview:minLbl];
-    }
-    minLbl.frame = CGRectInset(self.bounds, -4, 0);
-    NSInteger pct = (NSInteger)round(self.chargePercent * 100.0);
-    minLbl.text = [NSString stringWithFormat:@"%ld%%", (long)pct];
-
-    if (self.chargingState == 1) {
-        minLbl.textColor = [UIColor colorWithRed:0.20 green:0.85 blue:0.38 alpha:1.0];
-    } else if ([NSProcessInfo processInfo].isLowPowerModeEnabled) {
-        minLbl.textColor = [UIColor systemYellowColor];
-    } else if (pct <= 20) {
-        minLbl.textColor = [UIColor systemRedColor];
-    } else {
-        minLbl.textColor = [UIColor labelColor];
-    }
-}
-
-%end
-
-// #38 Зелёная точка вместо надписи VPN + #65 Оператор в статус-баре
-%hook _UIStatusBarStringView
-
-- (void)setText:(NSString *)text {
-    if (kEnabled && text) {
-        if (kVpnDot && [text isEqualToString:@"VPN"]) {
-            %orig(@"●");
-            self.textColor = [UIColor colorWithRed:0.20 green:0.88 blue:0.42 alpha:1.0];
-            return;
-        }
-        if (kSpoofDevice && kCustomCarrier.length > 0 &&
-            ([text containsString:@"MTS"] || [text containsString:@"МТС"] ||
-             [text containsString:@"MegaFon"] || [text containsString:@"МегаФон"] ||
-             [text containsString:@"Beeline"] || [text containsString:@"билайн"] ||
-             [text containsString:@"Tele2"] || [text containsString:@"t2"])) {
-            %orig(kCustomCarrier);
-            return;
-        }
-    }
-    %orig;
-}
-
-%end
-
-// #65 Подмена UIDevice (iPhone 100)
-%hook UIDevice
-
-- (NSString *)model {
-    if (kEnabled && kSpoofDevice && kCustomModel.length > 0) return kCustomModel;
-    return %orig;
-}
-
-- (NSString *)localizedModel {
-    if (kEnabled && kSpoofDevice && kCustomModel.length > 0) return kCustomModel;
-    return %orig;
-}
-
-%end
-
-// #68 Запись в буфер обмена и кнопка на клавиатуре
-%hook UIPasteboard
-
-- (void)setString:(NSString *)string {
-    %orig;
-    if (kEnabled && kClipboardManager && string.length > 0) {
-        [STClipboardOverlay saveString:string];
-    }
-}
-
-%end
-
-%hook UIInputSetHostView
-
-- (void)layoutSubviews {
-    %orig;
-    UIButton *clipBtn = [self viewWithTag:2668];
-    if (!kEnabled || !kClipboardManager || self.bounds.size.height < 120) {
-        [clipBtn removeFromSuperview];
-        return;
-    }
-    if (!clipBtn) {
-        clipBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-        clipBtn.tag = 2668;
-        [clipBtn setTitle:@"📋" forState:UIControlStateNormal];
-        clipBtn.backgroundColor = [UIColor colorWithWhite:0.15 alpha:0.75];
-        clipBtn.layer.cornerRadius = 14.0;
-        clipBtn.layer.borderWidth = 0.6;
-        clipBtn.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.25].CGColor;
-        [clipBtn addTarget:[STClipboardOverlay class] action:@selector(toggleOverlay) forControlEvents:UIControlEventTouchUpInside];
-        [self addSubview:clipBtn];
-    }
-    clipBtn.frame = CGRectMake(self.bounds.size.width - 42.0, 4.0, 34.0, 28.0);
-}
-
-%end
-
-// #94 Принудительный режим Картинка в картинке (PiP)
 %hook AVPlayerViewController
 
-- (void)viewDidLoad {
-    %orig;
-    if (kEnabled && kForcedPiP) {
-        self.allowsPictureInPicturePlayback = YES;
-        if ([self respondsToSelector:@selector(setCanStartPictureInPictureAutomaticallyFromInline:)]) {
-            self.canStartPictureInPictureAutomaticallyFromInline = YES;
-        }
-        [[AVAudioSession sharedInstance] setCategory:AVAudioSessionCategoryPlayback error:nil];
-    }
-}
-
-- (void)setAllowsPictureInPicturePlayback:(BOOL)allows {
-    if (kEnabled && kForcedPiP) {
-        %orig(YES);
-        return;
-    }
-    %orig;
-}
-
-%end
-
-// #96 Кастомный шрифт (.ttf)
-%hook UIFont
-
-+ (UIFont *)systemFontOfSize:(CGFloat)fontSize {
-    if (kEnabled && kCustomFontEnabled && kLoadedCustomFontName.length > 0) {
-        UIFont *f = [UIFont fontWithName:kLoadedCustomFontName size:fontSize];
-        if (f) return f;
-    }
-    return %orig;
-}
-
-+ (UIFont *)systemFontOfSize:(CGFloat)fontSize weight:(UIFontWeight)weight {
-    if (kEnabled && kCustomFontEnabled && kLoadedCustomFontName.length > 0) {
-        UIFont *f = [UIFont fontWithName:kLoadedCustomFontName size:fontSize];
-        if (f) return f;
-    }
-    return %orig;
-}
-
-+ (UIFont *)boldSystemFontOfSize:(CGFloat)fontSize {
-    if (kEnabled && kCustomFontEnabled && kLoadedCustomFontName.length > 0) {
-        UIFont *f = [UIFont fontWithName:kLoadedCustomFontName size:fontSize];
-        if (f) return f;
-    }
+- (BOOL)allowsPictureInPicturePlayback {
+    if (kEnabled && kForcedPiP) return YES;
     return %orig;
 }
 
 %end
 
-%end // CommonHooks
+%end // AppHooks
 
 // ============================================================================
-// Уведомления и инициализация
+// Инициализация и живое обновление настроек
 // ============================================================================
 static void st_prefsChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
     st_loadPrefs();
-    st_registerCustomFontIfNeeded();
-    [STPerfHUD updateState];
-}
-
-static void st_testMagSafeNotification(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
-    [STMagSafePresenter showMagSafeAnimation];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (UIView *cv in gClockViews) {
+            st_applyClockStyle(cv);
+        }
+    });
 }
 
 %ctor {
     st_loadPrefs();
-    st_registerCustomFontIfNeeded();
 
     NSString *bundleID = [NSBundle mainBundle].bundleIdentifier ?: @"";
-    %init(CommonHooks);
-
     if ([bundleID isEqualToString:@"com.apple.springboard"]) {
         %init(SpringBoardHooks);
-
-        [UIDevice currentDevice].batteryMonitoringEnabled = YES;
-        __block UIDeviceBatteryState lastState = [UIDevice currentDevice].batteryState;
-        [[NSNotificationCenter defaultCenter] addObserverForName:UIDeviceBatteryStateDidChangeNotification
-                                                          object:nil
-                                                           queue:[NSOperationQueue mainQueue]
-                                                      usingBlock:^(NSNotification *note) {
-            UIDeviceBatteryState current = [UIDevice currentDevice].batteryState;
-            if (current == UIDeviceBatteryStateCharging && lastState != UIDeviceBatteryStateCharging) {
-                [STMagSafePresenter showMagSafeAnimation];
-            }
-            lastState = current;
-        }];
-
-        CFNotificationCenterAddObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            NULL,
-            st_testMagSafeNotification,
-            CFSTR("com.shluzow.stweak/TestMagSafe"),
-            NULL,
-            CFNotificationSuspensionBehaviorDeliverImmediately
-        );
-    } else if ([bundleID isEqualToString:@"com.apple.Preferences"]) {
-        %init(PreferencesHooks);
+    } else {
+        %init(AppHooks);
     }
 
     CFNotificationCenterAddObserver(
@@ -1209,8 +747,4 @@ static void st_testMagSafeNotification(CFNotificationCenterRef center, void *obs
         NULL,
         CFNotificationSuspensionBehaviorDeliverImmediately
     );
-
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [STPerfHUD updateState];
-    });
 }
