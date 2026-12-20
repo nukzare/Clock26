@@ -4,12 +4,11 @@
 <dict>
 	<key>items</key>
 	<array>
-		<!-- ОСНОВНЫЕ -->
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>S. Tweak — Основные</string>
+			<string>Основные</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -22,16 +21,17 @@
 			<string>enabled</string>
 			<key>label</key>
 			<string>Включить S. Tweak</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 
-		<!-- ЭКРАН БЛОКИРОВКИ -->
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Экран блокировки (iOS 26 &amp; AOD)</string>
+			<string>Растянутые часы и Liquid Glass</string>
 			<key>footerText</key>
-			<string>Always-On Display активируется двойным тапом по пустому месту экрана блокировки (тап для выхода).</string>
+			<string>Смещение Y: минус поднимает часы вверх, плюс опускает вниз. Позиция и растяжение обновляются сразу без Respring.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -43,7 +43,9 @@
 			<key>key</key>
 			<string>liquidGlass</string>
 			<key>label</key>
-			<string>Liquid Glass на часах</string>
+			<string>Эффект Liquid Glass</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -55,115 +57,114 @@
 			<key>key</key>
 			<string>batteryWattsUnderClock</string>
 			<key>label</key>
-			<string>Батарея, Ватты и °C под часами</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>aodEnabled</string>
-			<key>label</key>
-			<string>Always-On Display (OLED)</string>
+			<string>Заряд батареи под часами</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 			<key>label</key>
-			<string>Ширина часов (до 2.0x)</string>
+			<string>Растяжение по вертикали (stretchY)</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<real>1.15</real>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>scaleX</string>
-			<key>min</key>
-			<real>0.8</real>
-			<key>max</key>
-			<real>2.0</real>
-			<key>showValue</key>
-			<true/>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSStaticTextCell</string>
-			<key>label</key>
-			<string>Растяжение по высоте (до 10.0x)</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSliderCell</string>
-			<key>default</key>
-			<real>2.2</real>
+			<real>1.45</real>
 			<key>defaults</key>
 			<string>com.shluzow.stweak</string>
 			<key>key</key>
 			<string>stretchY</string>
 			<key>min</key>
-			<real>1.0</real>
+			<real>0.6</real>
 			<key>max</key>
-			<real>10.0</real>
+			<real>2.5</real>
 			<key>showValue</key>
 			<true/>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 			<key>label</key>
-			<string>Смещение вниз (Y Offset)</string>
+			<string>Ширина часов (scaleX)</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<real>85.0</real>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.shluzow.stweak</string>
+			<key>key</key>
+			<string>scaleX</string>
+			<key>min</key>
+			<real>0.5</real>
+			<key>max</key>
+			<real>1.5</real>
+			<key>showValue</key>
+			<true/>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Смещение вверх / вниз (offsetY)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.0</real>
 			<key>defaults</key>
 			<string>com.shluzow.stweak</string>
 			<key>key</key>
 			<string>offsetY</string>
 			<key>min</key>
-			<real>-40.0</real>
+			<real>-150.0</real>
 			<key>max</key>
-			<real>450.0</real>
+			<real>250.0</real>
 			<key>showValue</key>
 			<true/>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 			<key>label</key>
-			<string>Прозрачность Liquid Glass</string>
+			<string>Прозрачность стекла (glassAlpha)</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<real>0.78</real>
+			<real>0.88</real>
 			<key>defaults</key>
 			<string>com.shluzow.stweak</string>
 			<key>key</key>
 			<string>glassAlpha</string>
 			<key>min</key>
-			<real>0.25</real>
+			<real>0.2</real>
 			<key>max</key>
 			<real>1.0</real>
 			<key>showValue</key>
 			<true/>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 
-		<!-- ЗАРЯДКА И КНОПКИ -->
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Зарядка MagSafe и Кнопки</string>
+			<string>Always-On Display (iPhone 15+)</string>
+			<key>footerText</key>
+			<string>Двойной тап по экрану блокировки включает чистый чёрный OLED-экран только со временем и датой. Одиночный тап возвращает обычный экран.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -173,37 +174,20 @@
 			<key>defaults</key>
 			<string>com.shluzow.stweak</string>
 			<key>key</key>
-			<string>magSafeAnim</string>
+			<string>aodEnabled</string>
 			<key>label</key>
-			<string>Анимация зарядки MagSafe</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>action</key>
-			<string>testMagSafeAnimation</string>
-			<key>label</key>
-			<string>Проверить анимацию MagSafe</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>vpnLongPress</string>
-			<key>label</key>
-			<string>Happ VPN по зажатию кнопки питания</string>
+			<string>Чистый AOD (только время и дата)</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 
-		<!-- ПУНКТ УПРАВЛЕНИЯ (CC26 / CCASTER) -->
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Пункт управления (CC26 / CCAster)</string>
+			<string>Happ VPN и Пункт управления</string>
+			<key>footerText</key>
+			<string>Нажатие на кнопку VPN переключает туннель через happ://toggle. Долгое удержание открывает приложение Happ (happ://open).</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -215,7 +199,23 @@
 			<key>key</key>
 			<string>ccVpnButton</string>
 			<key>label</key>
-			<string>Кнопка Happ VPN в шторке</string>
+			<string>Кнопка Happ VPN в Пункте управления</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.shluzow.stweak</string>
+			<key>key</key>
+			<string>vpnLongPress</string>
+			<key>label</key>
+			<string>Переключать VPN кнопкой питания</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -227,155 +227,18 @@
 			<key>key</key>
 			<string>ccSliderPercent</string>
 			<key>label</key>
-			<string>Проценты на ползунках яркости/звука</string>
+			<string>Проценты на слайдерах яркости и звука</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 
-		<!-- СТАТУС-БАР -->
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Статус-бар</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>minimalBattery</string>
-			<key>label</key>
-			<string>Минималистичная батарея (только %)</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>vpnDot</string>
-			<key>label</key>
-			<string>Зелёная точка вместо надписи VPN</string>
-		</dict>
-
-		<!-- ПОДМЕНА УСТРОЙСТВА -->
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>Подмена устройства (Об этом устройстве)</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>spoofDevice</string>
-			<key>label</key>
-			<string>Включить подмену данных</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSEditTextCell</string>
-			<key>default</key>
-			<string>iPhone 100</string>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>customModel</string>
-			<key>label</key>
-			<string>Модель</string>
-			<key>placeholder</key>
-			<string>iPhone 100</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSEditTextCell</string>
-			<key>default</key>
-			<string>10 ТБ</string>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>customStorage</string>
-			<key>label</key>
-			<string>Память</string>
-			<key>placeholder</key>
-			<string>10 ТБ</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSEditTextCell</string>
-			<key>default</key>
-			<string></string>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>customCarrier</string>
-			<key>label</key>
-			<string>Оператор</string>
-			<key>placeholder</key>
-			<string>Оставьте пустым для стандартного</string>
-		</dict>
-
-		<!-- ПРОДУКТИВНОСТЬ И ИГРЫ -->
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>Клавиатура и Игровой HUD</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>clipboardManager</string>
-			<key>label</key>
-			<string>История буфера обмена (кнопка 📋)</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>fpsHud</string>
-			<key>label</key>
-			<string>Плавающий FPS / CPU / RAM монитор</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>fpsHudAppsOnly</string>
-			<key>label</key>
-			<string>FPS HUD только внутри приложений/игр</string>
-		</dict>
-
-		<!-- МЕДИА, ПОГОДА И ШРИФТЫ -->
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>Медиа, Погода и Шрифты</string>
+			<string>Дополнительно</string>
 			<key>footerText</key>
-			<string>После изменения параметров нажмите Respring в правом верхнем углу. Автор: shluzow.</string>
+			<string>Для применения изменений в Пункте управления и PiP нажмите Respring в правом верхнем углу.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -387,53 +250,9 @@
 			<key>key</key>
 			<string>forcedPiP</string>
 			<key>label</key>
-			<string>Принудительный Картинка в картинке (PiP)</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSLinkListCell</string>
-			<key>default</key>
-			<integer>0</integer>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>detail</key>
-			<string>PSListItemsController</string>
-			<key>key</key>
-			<string>weatherMode</string>
-			<key>label</key>
-			<string>Погода на рабочем столе</string>
-			<key>validTitles</key>
-			<array>
-				<string>Выключено</string>
-				<string>Снег</string>
-				<string>Дождь</string>
-			</array>
-			<key>validValues</key>
-			<array>
-				<integer>0</integer>
-				<integer>1</integer>
-				<integer>2</integer>
-			</array>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.shluzow.stweak</string>
-			<key>key</key>
-			<string>customFontEnabled</string>
-			<key>label</key>
-			<string>Свой системный шрифт (.ttf)</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>action</key>
-			<string>pickCustomFont</string>
-			<key>label</key>
-			<string>Выбрать файл шрифта (.ttf / .otf)</string>
+			<string>Принудительный PiP в видеоплеере</string>
+			<key>PostNotification</key>
+			<string>com.shluzow.stweak/ReloadPrefs</string>
 		</dict>
 	</array>
 	<key>title</key>
